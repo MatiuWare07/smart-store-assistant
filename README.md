@@ -6,7 +6,7 @@ A RESTful API for minimarket inventory management with an integrated AI agent.
 
 - **Backend:** Java 17 + Spring Boot 3.2.5
 - **Database:** PostgreSQL
-- **AI Agent:** Groq API (llama)
+- **AI Agent:** Groq API (gpt-oss-20b)
 - **Authentication:** JWT + BCrypt
 - **Deployment:** AWS EC2
 
@@ -41,12 +41,40 @@ A RESTful API for minimarket inventory management with an integrated AI agent.
 | POST | `/api/products` | Create new product | Yes |
 | PUT | `/api/products/{id}` | Update product | Yes |
 | DELETE | `/api/products/{id}` | Delete product | Yes |
-| GET | `/api/products/expiring-soon` | Get products expiring within 7 days | Yes |
+| GET | `/api/products/expiring?days=7` | Get products expiring within N days (default: 7) | Yes |
 
 ### AI Agent
 | Method | Endpoint | Description | Auth required |
 |--------|----------|-------------|---------------|
 | POST | `/ai/query` | Ask a natural language question about the inventory | Yes |
+
+## API Demo & Request Flows
+
+The screenshots below were captured with Postman against a local instance of the API.
+
+### 1. Login and JWT token
+
+`POST /auth/login` validates the credentials (passwords are stored as BCrypt hashes) and returns a signed JWT.
+
+![Login request returning a JWT token](docs/images/01-login.png)
+
+### 2. Protected inventory request
+
+`GET /api/products` with the token sent as a `Bearer` header. Without a valid token, the API rejects the request.
+
+![Authenticated request returning the product list](docs/images/02-inventory.png)
+
+### 3. AI agent query
+
+`POST /ai/query` reads the current inventory from PostgreSQL, sends it to the Groq API together with the question, and returns the answer in natural language.
+
+![AI agent answering a question about the inventory](docs/images/03-ai-query.png)
+
+## Roadmap
+
+- [ ] Swagger UI (OpenAPI) for interactive API documentation
+- [ ] Harden user registration (restrict self-assigned roles)
+- [ ] Elastic IP on AWS for a stable public address
 
 ## Local Setup
 
@@ -66,17 +94,17 @@ GROQ_API_KEY=your_groq_api_key
 ```json
 POST /auth/register
 {
-    "username": "admin",
-    "password": "your_password",
-    "role": "ROLE_ADMIN"
+  "username": "admin",
+  "password": "your_password",
+  "role": "ROLE_ADMIN"
 }
 ```
 7. Login to get your JWT token:
 ```json
 POST /auth/login
 {
-    "username": "admin",
-    "password": "your_password"
+  "username": "admin",
+  "password": "your_password"
 }
 ```
 8. Use the token in the `Authorization` header for all protected endpoints:
@@ -87,7 +115,7 @@ Authorization: Bearer <your_token>
 ```json
 POST /ai/query
 {
-    "question": "What products are expiring soon?"
+  "question": "What products are expiring soon?"
 }
 ```
 
